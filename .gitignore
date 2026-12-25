@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# Test / coverage
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# ML artifacts (trained weights are released as assets, not committed)
+*.pt
+*.pth
+*.pkl
+*.joblib
+backend/vektor/ai/artifacts/*.bin
+!backend/vektor/ai/artifacts/.gitkeep
+
+# Scan loot — never commit
+loot/
+*.loot.json
+engagements/
+
+# Editors / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Runtime
+*.log
+*.pid
+docker-data/

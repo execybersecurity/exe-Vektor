@@ -1,0 +1,122 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "vektor-ai"
+version = "1.0.0"
+description = "Intelligence-first offensive security platform: orchestration, ML triage, forecasting, and RAG reporting."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+authors = [{ name = ".exe Cybersecurity Solutions", email = "dev@ex-cybersecurity.co.za" }]
+keywords = ["security", "pentesting", "recon", "vulnerability-scanning", "ai", "osint"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Information Technology",
+    "Topic :: Security",
+    "Programming Language :: Python :: 3.11",
+    "License :: OSI Approved :: Apache Software License",
+]
+
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.29",
+    "pydantic[email]>=2.6",
+    "pydantic-settings>=2.2",
+    "sqlalchemy[asyncio]>=2.0",
+    "asyncpg>=0.29",
+    "alembic>=1.13",
+    "celery[redis]>=5.3",
+    "redis>=5.0",
+    "httpx>=0.27",
+    "python-jose[cryptography]>=3.3",
+    "passlib[bcrypt]>=1.7",
+    "python-multipart>=0.0.9",
+    "websockets>=12.0",
+    "structlog>=24.1",
+    "tenacity>=8.2",
+]
+
+[project.optional-dependencies]
+ml = [
+    "numpy>=1.26",
+    "scikit-learn>=1.4",
+    "pandas>=2.2",
+    "shap>=0.45",
+    "joblib>=1.3",
+]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "pytest-cov>=5.0",
+    "httpx>=0.27",
+    "ruff>=0.4",
+    "mypy>=1.9",
+    "types-passlib",
+    "pre-commit>=3.7",
+]
+
+[project.scripts]
+vektor-api = "vektor.main:run"
+vektor-worker = "vektor.workers.celery_app:run_worker"
+vektor-train = "vektor.ai.train:main"
+
+[project.urls]
+Homepage = "https://github.com/exe-cybersecurity/vektor-ai"
+Documentation = "https://github.com/exe-cybersecurity/vektor-ai/tree/main/docs"
+Issues = "https://github.com/exe-cybersecurity/vektor-ai/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["backend/vektor"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["backend", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "C4", "SIM", "ASYNC", "S"]
+ignore = [
+    "S101",  # assert used in tests
+    "B008",  # FastAPI Depends()/Query() in defaults is the framework's intended pattern
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "B", "E501"]
+"backend/vektor/scanners/**" = ["S603", "S607"]  # subprocess is the point, guarded by ScopeGuard
+"backend/vektor/config.py" = ["S104", "S105"]    # 0.0.0.0 bind + "secret_key" field name
+"backend/vektor/schemas/auth.py" = ["S105"]      # "token_type" field name, not a secret
+"backend/vektor/ai/train.py" = ["S311"]          # random is for synthetic training data, not crypto
+
+[tool.mypy]
+python_version = "3.11"
+mypy_path = "backend"
+ignore_missing_imports = true
+plugins = ["pydantic.mypy"]
+# Pragmatic typing: catch real bugs without fighting ORM/Celery/SQLAlchemy dynamism.
+check_untyped_defs = true
+warn_redundant_casts = true
+warn_unused_ignores = false
+no_implicit_optional = true
+warn_return_any = false
+disallow_untyped_defs = false
+disallow_any_generics = false
+
+[[tool.mypy.overrides]]
+module = ["vektor.workers.*", "vektor.models.*"]
+# Celery decorators and SQLAlchemy mapped attributes are dynamically typed.
+disallow_untyped_decorators = false
+
+[tool.pytest.ini_options]
+pythonpath = ["backend"]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+markers = [
+    "integration: tests that require docker services (deselect with -m 'not integration')",
+]
+addopts = "--cov=vektor --cov-report=term-missing"
+
+[tool.coverage.run]
+source = ["backend/vektor"]
+omit = ["*/workers/celery_app.py"]
