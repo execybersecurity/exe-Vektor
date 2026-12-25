@@ -234,3 +234,4 @@ Semgrep, Trivy, and Gitleaks in CI.
 Apache License 2.0 — see [`LICENSE`](LICENSE). © 2026 .exe Cybersecurity Solutions.
 
 > Vektor AI doctrine, inherited from the AAPT framework: **"AI suggests. Humans approve. Systems evolve."**
+"# exe-Vektor" 
