@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-config
+  labels: {{- include "vektor.labels" . | nindent 4 }}
+data:
+  VEKTOR_ENV: {{ .Values.config.env | quote }}
+  VEKTOR_DATABASE_URL: {{ include "vektor.dbUrl" . | quote }}
+  VEKTOR_REDIS_URL: {{ include "vektor.redisUrl" . | quote }}
+  VEKTOR_SCAN_SIMULATION: {{ .Values.config.scanSimulation | quote }}
+  VEKTOR_ALLOW_EXTERNAL_LLM: {{ .Values.config.allowExternalLlm | quote }}
+  VEKTOR_NARRATOR_BACKEND: {{ .Values.config.narratorBackend | quote }}
+  VEKTOR_SCAN_WORKER_CONCURRENCY: {{ .Values.worker.concurrency | quote }}

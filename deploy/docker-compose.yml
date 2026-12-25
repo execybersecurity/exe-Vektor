@@ -1,0 +1,79 @@
+# Vektor AI — single-host development / demo stack.
+# Usage: make up   (from repo root)
+name: vektor
+
+x-backend-env: &backend-env
+  VEKTOR_ENV: development
+  VEKTOR_SECRET_KEY: ${VEKTOR_SECRET_KEY:-dev-insecure-secret-change-me}
+  VEKTOR_DATABASE_URL: postgresql+asyncpg://vektor:vektor@db:5432/vektor
+  VEKTOR_REDIS_URL: redis://redis:6379/0
+  VEKTOR_SCAN_SIMULATION: ${VEKTOR_SCAN_SIMULATION:-auto}
+  VEKTOR_ALLOW_EXTERNAL_LLM: ${VEKTOR_ALLOW_EXTERNAL_LLM:-false}
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: vektor
+      POSTGRES_PASSWORD: vektor
+      POSTGRES_DB: vektor
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vektor"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    ports:
+      - "6379:6379"
+
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/docker/Dockerfile.api
+    environment: *backend-env
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    command: >
+      sh -c "alembic -c backend/alembic.ini upgrade head &&
+             uvicorn vektor.main:app --host 0.0.0.0 --port 8000"
+    ports:
+      - "8000:8000"
+
+  worker:
+    build:
+      context: ..
+      dockerfile: deploy/docker/Dockerfile.worker
+    environment: *backend-env
+    depends_on:
+      api: { condition: service_started }
+      redis: { condition: service_healthy }
+    deploy:
+      replicas: 2
+
+  ui:
+    build:
+      context: ..
+      dockerfile: deploy/docker/Dockerfile.ui
+    depends_on:
+      - api
+    ports:
+      - "8080:8080"
+
+volumes:
+  pgdata:
+  redisdata:

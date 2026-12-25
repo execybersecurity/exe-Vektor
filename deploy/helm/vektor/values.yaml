@@ -1,0 +1,58 @@
+# Default values for the Vektor AI Helm chart.
+
+image:
+  registry: ghcr.io/exe-cybersecurity
+  tag: "1.0.0"
+  pullPolicy: IfNotPresent
+
+api:
+  replicas: 2
+  resources:
+    requests: { cpu: 250m, memory: 512Mi }
+    limits: { cpu: "1", memory: 1Gi }
+  service:
+    port: 8000
+
+worker:
+  replicas: 3
+  concurrency: 4
+  resources:
+    requests: { cpu: 500m, memory: 512Mi }
+    limits: { cpu: "2", memory: 2Gi }
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 20
+    targetCPUUtilizationPercentage: 70
+
+ui:
+  replicas: 2
+  service:
+    port: 8080
+
+# Toggle to deploy bundled Postgres/Redis for evaluation. In production, point
+# externalDatabaseUrl / externalRedisUrl at managed services and disable these.
+postgresql:
+  enabled: true
+redis:
+  enabled: true
+
+externalDatabaseUrl: ""
+externalRedisUrl: ""
+
+config:
+  env: production
+  scanSimulation: auto
+  allowExternalLlm: false
+  narratorBackend: self_hosted
+
+# Secrets. In production, source these from Vault/External Secrets, not values.yaml.
+secrets:
+  secretKey: "change-me-openssl-rand-hex-32"
+  anthropicApiKey: ""
+
+ingress:
+  enabled: false
+  className: nginx
+  host: vektor.example.com
+  tls: true

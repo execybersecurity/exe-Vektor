@@ -1,0 +1,27 @@
+# Vektor AI — scan worker image
+#
+# NOTE: this base image intentionally does NOT bundle the offensive tool belt.
+# Install the tools you are licensed/authorized to run via scripts/install_tools.sh
+# on a dedicated, isolated scanning host. Without them, workers run in simulation
+# mode (VEKTOR_SCAN_SIMULATION=auto).
+FROM python:3.11-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential libpq-dev ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY pyproject.toml README.md ./
+COPY backend ./backend
+RUN pip install --upgrade pip && pip install ".[ml]"
+
+RUN useradd --create-home --uid 10001 vektor
+USER vektor
+
+# Celery worker. Concurrency is overridable via VEKTOR_SCAN_WORKER_CONCURRENCY.
+CMD ["celery", "-A", "vektor.workers.celery_app:celery_app", "worker", "--loglevel=info"]

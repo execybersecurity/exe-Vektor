@@ -1,0 +1,14 @@
+apiVersion: v2
+name: vektor
+description: Intelligence-first offensive security platform
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+maintainers:
+  - name: .exe Cybersecurity Solutions
+    email: dev@ex-cybersecurity.co.za
+keywords:
+  - security
+  - pentesting
+  - vulnerability-scanning
+home: https://github.com/exe-cybersecurity/vektor-ai
