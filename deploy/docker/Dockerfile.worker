@@ -4,7 +4,7 @@
 # Install the tools you are licensed/authorized to run via scripts/install_tools.sh
 # on a dedicated, isolated scanning host. Without them, workers run in simulation
 # mode (VEKTOR_SCAN_SIMULATION=auto).
-FROM python:3.11-slim
+FROM python:3.15-slim
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
